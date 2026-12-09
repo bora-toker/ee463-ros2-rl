@@ -24,9 +24,11 @@
 
 | Controller | Peak Angle ($\max\|\theta\|$) | Peak Cart Drift ($\max\|x\|$) | Settling Time ($t_s$) | Angle RMSE | Control Energy ($\int u^2 dt$) | Outcome |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Pole Placement (10 Hz, Baseline)** | $80.21^\circ$ | $0.568\,\text{m}$ | $1.19\,\text{s}^*$ | $17.28^\circ$ | $10070.4\,\text{N}^2\text{s}$ | Hit rail/pole limit & reset |
-| **LQR (50 Hz)** | $10.38^\circ$ | $0.309\,\text{m}$ | $1.51\,\text{s}$ | $2.45^\circ$ | **$88.8\,\text{N}^2\text{s}$** | Lowest control energy, smooth recovery |
-| **PPO RL (50 Hz)** | **$7.00^\circ$** | **$0.094\,\text{m}$** | **$0.93\,\text{s}$** | **$1.19^\circ$** | $172.7\,\text{N}^2\text{s}$ | Tightest & fastest disturbance rejection |
+| **Pole Placement (10 Hz, Baseline)** | $80.21^\circ$ | $0.568\,\text{m}$ | $0.98\,\text{s}^*$ | $13.94^\circ$ | $6190.8\,\text{N}^2\text{s}$ | Hit rail/pole limit & reset |
+| **Policy Gradient (20 Hz, $\pm 10\,\text{N}$)** | $80.21^\circ$ | $0.568\,\text{m}$ | — | $24.05^\circ$ | $507.5\,\text{N}^2\text{s}$ | Bang-bang chattering; hit limit |
+| **DQN (20 Hz, $\pm 10\,\text{N}$)** | $80.21^\circ$ | $0.775\,\text{m}$ | $3.75\,\text{s}^*$ | $24.22^\circ$ | $547.3\,\text{N}^2\text{s}$ | Bang-bang chattering; hit limit |
+| **LQR (50 Hz, Continuous)** | $8.52^\circ$ | $0.247\,\text{m}$ | $1.43\,\text{s}$ | $1.99^\circ$ | **$63.8\,\text{N}^2\text{s}$** | Lowest control energy, smooth recovery |
+| **PPO RL (50 Hz, Continuous)** | **$7.13^\circ$** | **$0.094\,\text{m}$** | **$0.83\,\text{s}$** | **$1.24^\circ$** | $148.9\,\text{N}^2\text{s}$ | Tightest & fastest disturbance rejection |
 
 Raw metrics: [results/benchmark_metrics.csv](results/benchmark_metrics.csv) | Benchmark runner: [scripts/benchmark_controllers.py](scripts/benchmark_controllers.py)
 

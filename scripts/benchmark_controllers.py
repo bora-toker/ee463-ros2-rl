@@ -16,6 +16,8 @@ from cart_pole_observation_interface.msg import CartPoleObservation
 CONTROLLERS = [
     ("Pole Placement (10 Hz)", "cart_pole_model_based_controller", "linear_approximation_control_node"),
     ("LQR (50 Hz)", "cart_pole_model_based_controller", "lqr_control_node"),
+    ("Policy Gradient (20 Hz)", "cart_pole_reinforcement_learning", "cart_pole_neural_network_policy_node"),
+    ("DQN (20 Hz)", "cart_pole_reinforcement_learning", "cart_pole_deep_q_learning_policy_node"),
     ("PPO RL (50 Hz)", "cart_pole_reinforcement_learning", "cart_pole_ppo_node"),
 ]
 
@@ -167,7 +169,13 @@ def main():
 
     # Plot comparison
     fig, axes = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
-    colors = {"Pole Placement (10 Hz)": "#6f6f6f", "LQR (50 Hz)": "#0f62fe", "PPO RL (50 Hz)": "#da1e28"}
+    colors = {
+        "Pole Placement (10 Hz)": "#6f6f6f",
+        "LQR (50 Hz)": "#0f62fe",
+        "Policy Gradient (20 Hz)": "#8a3ffc",
+        "DQN (20 Hz)": "#ff832b",
+        "PPO RL (50 Hz)": "#da1e28",
+    }
 
     for label, arr in all_series.items():
         c = colors[label]

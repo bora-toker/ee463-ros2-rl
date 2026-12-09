@@ -1,8 +1,12 @@
+import os
 import rclpy
 from cart_pole_reinforcement_learning.reinforcement_learning_node import ReinforcementLearningNode
 import tensorflow as tf
 import numpy as np
 from collections import deque
+
+
+DEFAULT_DQN_PATH = os.path.expanduser("~/ros2_ws/models/dqn_cartpole.npz")
 
 
 class CartPoleReinforcementDeepQLearningPolicy(ReinforcementLearningNode):
@@ -17,6 +21,16 @@ class CartPoleReinforcementDeepQLearningPolicy(ReinforcementLearningNode):
             loss_function=tf.keras.losses.mse,
             model=self.create_model(),
         )
+        self.declare_parameter("mode", "auto")
+        self.declare_parameter("model_path", DEFAULT_DQN_PATH)
+        mode_param = self.get_parameter("mode").get_parameter_value().string_value
+        self.model_path = self.get_parameter("model_path").get_parameter_value().string_value
+        self.eval_mode = (mode_param == "eval") or (mode_param == "auto" and os.path.exists(self.model_path))
+        if self.eval_mode and os.path.exists(self.model_path):
+            with np.load(self.model_path) as data:
+                self.model.set_weights([data[k] for k in data.files])
+            self.max_effort_command = 10.0
+            self.get_logger().info(f"Loaded DQN weights from {self.model_path} (eval mode, ±10 N)")
         self.state = self.get_cart_observations()
         self.replay_buffer = deque(maxlen=2000)
         self.create_timer(0.05, self.run)
@@ -83,6 +97,14 @@ class CartPoleReinforcementDeepQLearningPolicy(ReinforcementLearningNode):
 
     def run(self):
         if not self.is_simulation_ready():
+            return
+        if self.eval_mode:
+            if self.is_simulation_stopped():
+                self.restart_learning_loop()
+                return
+            obs = np.array(self.get_cart_observations(), dtype=np.float32)
+            action = int(np.argmax(self.model(obs[np.newaxis], training=False).numpy()[0]))
+            self.take_action(self.create_command(action))
             return
         self.learn_neural_network()
         self.stop_run_when_learning_ended()

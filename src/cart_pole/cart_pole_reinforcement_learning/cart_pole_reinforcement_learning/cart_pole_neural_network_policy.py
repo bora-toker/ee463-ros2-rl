@@ -1,8 +1,12 @@
+import os
 import rclpy
 from cart_pole_reinforcement_learning.reinforcement_learning_node import ReinforcementLearningNode
 import tensorflow as tf
 import copy
 import numpy as np
+
+
+DEFAULT_PG_PATH = os.path.expanduser("~/ros2_ws/models/pg_cartpole.npz")
 
 
 class CartPoleReinforcementNeuralNetworkPolicy(ReinforcementLearningNode):
@@ -13,6 +17,17 @@ class CartPoleReinforcementNeuralNetworkPolicy(ReinforcementLearningNode):
             loss_function=tf.keras.losses.binary_crossentropy,
             model=self.create_model(),
         )
+        self.declare_parameter("mode", "auto")
+        self.declare_parameter("model_path", DEFAULT_PG_PATH)
+        mode_param = self.get_parameter("mode").get_parameter_value().string_value
+        self.model_path = self.get_parameter("model_path").get_parameter_value().string_value
+        self.eval_mode = (mode_param == "eval") or (mode_param == "auto" and os.path.exists(self.model_path))
+        if self.eval_mode and os.path.exists(self.model_path):
+            self.model.build((None, 4))
+            with np.load(self.model_path) as data:
+                self.model.set_weights([data[k] for k in data.files])
+            self.max_effort_command = 10.0
+            self.get_logger().info(f"Loaded Policy Gradient weights from {self.model_path} (eval mode, ±10 N)")
 
         self.iteration = 0
         self.max_number_of_iterations = 100
@@ -72,7 +87,18 @@ class CartPoleReinforcementNeuralNetworkPolicy(ReinforcementLearningNode):
     def run(self):
         if not self.is_simulation_ready():
             return
+        if self.eval_mode:
+            if self.is_simulation_stopped():
+                self.restart_learning_loop()
+                return
+            obs = np.array(copy.deepcopy(self.get_cart_observations()), dtype=np.float32)
+            p_left = float(self.model(obs[np.newaxis], training=False)[0, 0])
+            action = 0 if p_left > 0.5 else 1
+            self.take_action(self.create_command(action))
+            return
         elif self.iteration == self.max_number_of_iterations:
+            os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
+            self.model.save(self.model_path)
             quit()
 
         self.advance_episode_when_finished(self.clean_up_at_end_of_episode)
