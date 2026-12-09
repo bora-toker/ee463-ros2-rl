@@ -1,15 +1,25 @@
 import os
 from launch_ros.actions import Node
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
-from launch.substitutions import Command
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from ament_index_python.packages import get_package_share_directory
 
 
 def generate_launch_description():
+    headless_arg = DeclareLaunchArgument(
+        "headless",
+        default_value="false",
+        description="Run Gazebo in headless server mode (-s) without GUI",
+    )
+
+    gz_args = PythonExpression(
+        ["'-s -r -v 4 empty.sdf' if '", LaunchConfiguration("headless"), "' == 'true' else '-r -v 4 --render-engine ogre empty.sdf'"]
+    )
+
     gazebo = IncludeLaunchDescription(
         os.path.join(get_package_share_directory("ros_gz_sim"), "launch", "gz_sim.launch.py"),
-        launch_arguments=[("gz_args", ["-r -v 4 empty.sdf"])],
+        launch_arguments=[("gz_args", [gz_args])],
     )
 
     gazebo_spawn_robot = Node(
@@ -52,5 +62,5 @@ def generate_launch_description():
     )
 
     return LaunchDescription(
-        [gazebo, gazebo_spawn_robot, robot_state_publisher, gz_bridge, simulation_control, simulation_observation]
+        [headless_arg, gazebo, gazebo_spawn_robot, robot_state_publisher, gz_bridge, simulation_control, simulation_observation]
     )

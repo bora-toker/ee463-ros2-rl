@@ -20,6 +20,7 @@ setup(
     entry_points={
         "console_scripts": [
             "linear_approximation_control_node = cart_pole_model_based_controller.linear_approximation_control_node:main",
+            "lqr_control_node = cart_pole_model_based_controller.lqr_control_node:main",
         ],
     },
 )

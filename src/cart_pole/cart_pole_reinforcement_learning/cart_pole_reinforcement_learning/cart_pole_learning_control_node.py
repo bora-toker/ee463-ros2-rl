@@ -59,8 +59,9 @@ class CartPoleReinforcementLearning(Node):
         )
 
     def restart_simulation(self):
-        while not self.simulation_reset_service_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("restart_sim_service not available, waiting again...")
+        if not self.simulation_reset_service_client.service_is_ready():
+            self.get_logger().warn("restart_sim_service not available yet, waiting non-blocking...")
+            return
         self.restarting_future = self.simulation_reset_service_client.call_async(Empty.Request())
 
     def is_simulation_ready(self) -> bool:
