@@ -1,0 +1,6 @@
+controller,testA_0N_pass,testB_12N_pass_rate,peak_theta_deg_mean,peak_theta_deg_std,peak_x_m_mean,peak_x_m_std,settling_time_s_mean,settling_time_s_std,energy_n2s_mean,energy_n2s_std,rmse_theta_deg_mean,rmse_theta_deg_std,max_dist_force_N
+Pole Placement (10 Hz),PASS,3/3,11.555,0.232,0.540,0.016,2.110,0.022,40.911,2.122,3.010,0.080,10
+LQR (50 Hz),PASS,3/3,4.770,0.045,0.139,0.001,1.253,0.023,27.395,0.437,1.140,0.012,30
+Policy Gradient (20 Hz),PASS,0/3,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,0
+DQN (20 Hz),FAIL,0/3,nan,nan,nan,nan,nan,nan,nan,nan,nan,nan,0
+PPO RL (50 Hz),PASS,3/3,1.286,0.024,0.025,0.001,0.026,0.003,29.260,1.437,0.229,0.008,30

@@ -18,19 +18,25 @@
 
 ---
 
-## Gazebo Disturbance-Rejection Benchmark (`12 N` for `0.15 s`)
+## Gazebo Disturbance-Rejection Benchmark (Fair Additive Injection)
 
-![Benchmark Comparison](results/benchmark_comparison.png)
+Evaluated with [scripts/benchmark_v2.py](scripts/benchmark_v2.py) using a single publisher (`fair_benchmark_node`) summing controller commands (`effort_cmd_ctrl`) and disturbances (`ctrl_u + dist_u` -> `/effort_cmd`) to eliminate `/effort_cmd` topic race conditions.
 
-| Controller | Peak Angle ($\max\|\theta\|$) | Peak Cart Drift ($\max\|x\|$) | Settling Time ($t_s$) | Angle RMSE | Control Energy ($\int u^2 dt$) | Outcome |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Pole Placement (10 Hz, Baseline)** | $80.21^\circ$ | $0.568\,\text{m}$ | $0.98\,\text{s}^*$ | $13.94^\circ$ | $6190.8\,\text{N}^2\text{s}$ | Hit rail/pole limit & reset |
-| **Policy Gradient (20 Hz, $\pm 10\,\text{N}$)** | $80.21^\circ$ | $0.568\,\text{m}$ | — | $24.05^\circ$ | $507.5\,\text{N}^2\text{s}$ | Bang-bang chattering; hit limit |
-| **DQN (20 Hz, $\pm 10\,\text{N}$)** | $80.21^\circ$ | $0.775\,\text{m}$ | $3.75\,\text{s}^*$ | $24.22^\circ$ | $547.3\,\text{N}^2\text{s}$ | Bang-bang chattering; hit limit |
-| **LQR (50 Hz, Continuous)** | $8.52^\circ$ | $0.247\,\text{m}$ | $1.43\,\text{s}$ | $1.99^\circ$ | **$63.8\,\text{N}^2\text{s}$** | Lowest control energy, smooth recovery |
-| **PPO RL (50 Hz, Continuous)** | **$7.13^\circ$** | **$0.094\,\text{m}$** | **$0.83\,\text{s}$** | **$1.24^\circ$** | $148.9\,\text{N}^2\text{s}$ | Tightest & fastest disturbance rejection |
+### Test A (0 N Stability), Test B (12 N × 0.15 s, 3 Trials), Test C (Max Force Sweep)
 
-Raw metrics: [results/benchmark_metrics.csv](results/benchmark_metrics.csv) | Benchmark runner: [scripts/benchmark_controllers.py](scripts/benchmark_controllers.py)
+![Test A: Unperturbed Stability](results/testA_stability.png)
+![Test B: 12 N Disturbance Rejection](results/testB_disturbance_12N.png)
+![Test C: Maximum Disturbance Tolerance](results/testC_max_disturbance.png)
+
+| Controller | Test A (0 N) | Test B Pass (12 N) | Peak Angle ($\max\|\theta\|$) | Peak Cart Drift ($\max\|x\|$) | Settling Time ($t_s$) | Control Energy ($\int u^2 dt$) | Angle RMSE | Max Force (Test C) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Pole Placement (10 Hz)** | PASS | 3/3 | $11.56 \pm 0.23^\circ$ | $0.540 \pm 0.016\,\text{m}$ | $2.110 \pm 0.022\,\text{s}$ | $40.91 \pm 2.12\,\text{N}^2\text{s}$ | $3.01 \pm 0.08^\circ$ | $10\,\text{N}$ |
+| **LQR (50 Hz)** | PASS | 3/3 | $4.77 \pm 0.05^\circ$ | $0.139 \pm 0.001\,\text{m}$ | $1.253 \pm 0.023\,\text{s}$ | **$27.40 \pm 0.44\,\text{N}^2\text{s}$** | $1.14 \pm 0.01^\circ$ | **$30\,\text{N}$** |
+| **Policy Gradient (20 Hz)** | PASS | 0/3 | — | — | — | — | — | $0\,\text{N}$ |
+| **DQN (20 Hz)** | FAIL | 0/3 | — | — | — | — | — | $0\,\text{N}$ |
+| **PPO RL (50 Hz)** | PASS | 3/3 | **$1.29 \pm 0.02^\circ$** | **$0.025 \pm 0.001\,\text{m}$** | **$0.026 \pm 0.003\,\text{s}$** | $29.26 \pm 1.44\,\text{N}^2\text{s}$ | **$0.23 \pm 0.01^\circ$** | **$30\,\text{N}$** |
+
+Raw metrics: [results/benchmark_v2_summary.csv](results/benchmark_v2_summary.csv) | Benchmark runner: [scripts/benchmark_v2.py](scripts/benchmark_v2.py) | Presentations: [TR PDF](docs/sunum_ee463.pdf) · [EN PDF](docs/sunum_ee463_en.pdf)
 
 ---
 
@@ -51,6 +57,6 @@ ros2 run cart_pole_model_based_controller lqr_control_node
 # or: ros2 run cart_pole_reinforcement_learning cart_pole_ppo_node
 # or: ros2 run cart_pole_model_based_controller linear_approximation_control_node
 
-# Automated 3-controller benchmark
-python3 scripts/benchmark_controllers.py
+# Automated 5-controller benchmark (fair additive disturbance injection)
+python3 scripts/benchmark_v2.py
 ```
