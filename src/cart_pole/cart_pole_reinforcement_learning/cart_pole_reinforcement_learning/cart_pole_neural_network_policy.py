@@ -6,7 +6,21 @@ import copy
 import numpy as np
 
 
-DEFAULT_PG_PATH = os.path.expanduser("~/ros2_ws/models/pg_cartpole.npz")
+def resolve_model_path(filename: str) -> str:
+    env_dir = os.environ.get("CART_POLE_MODEL_DIR")
+    if env_dir:
+        return os.path.join(os.path.expanduser(env_dir), filename)
+    here = os.path.abspath(__file__)
+    for parent in [os.path.dirname(here)] + [
+        os.path.abspath(os.path.join(os.path.dirname(here), *([".."] * i))) for i in range(1, 7)
+    ]:
+        candidate = os.path.join(parent, "models", filename)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.expanduser(f"~/ros2_ws/models/{filename}")
+
+
+DEFAULT_PG_PATH = resolve_model_path("pg_cartpole.npz")
 
 
 class CartPoleReinforcementNeuralNetworkPolicy(ReinforcementLearningNode):
@@ -98,7 +112,8 @@ class CartPoleReinforcementNeuralNetworkPolicy(ReinforcementLearningNode):
             return
         elif self.iteration == self.max_number_of_iterations:
             os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
-            self.model.save(self.model_path)
+            np.savez(self.model_path, *[w.numpy() for w in self.model.weights])
+            self.get_logger().info(f"Saved Policy Gradient weights to {self.model_path}")
             quit()
 
         self.advance_episode_when_finished(self.clean_up_at_end_of_episode)

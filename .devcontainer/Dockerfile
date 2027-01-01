@@ -23,8 +23,9 @@ RUN sudo wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrin
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m pip install tensorflow==2.17.0 --break-system-packages
-RUN python3 -m pip install control sympy scipy ipykernel nbconvert==7.16.1 nbformat --break-system-packages
+RUN python3 -m pip install control sympy scipy matplotlib ipykernel nbconvert==7.16.1 nbformat --break-system-packages
 RUN python3 -m pip install torch --break-system-packages
+RUN python3 -m pip install gymnasium==1.4.0 stable-baselines3==2.9.2 --break-system-packages
 RUN python3 -m pip install --ignore-installed genesis-world --break-system-packages
 ENV DEBIAN_FRONTEND=dialog
 

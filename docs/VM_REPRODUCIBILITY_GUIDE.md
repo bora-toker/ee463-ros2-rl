@@ -5,7 +5,7 @@ Bu doküman, `bora-toker/ee463-ros2-rl` projesinin sıfırdan **Ubuntu 24.04.5 L
 ## 1. Hedef Sistem Özellikleri
 * **Hypervisor:** VMware Workstation (NAT ağ modu, örnek IP: `192.168.40.132`, hostname: `bora-ros2-gazebo`)
 * **İşletim Sistemi:** Ubuntu 24.04.5 LTS (Noble Numbat)
-* **Kaynaklar:** 2 vCPU, 3.8 GiB RAM, 20 GB Disk (kurulum sonrası ~4.6 GB boş alan)
+* **Kaynaklar:** 4 vCPU, 7.7 GiB RAM, 20 GB Disk (kurulum sonrası ~4.2 GB boş alan)
 
 ---
 
@@ -70,7 +70,8 @@ python3 -m pip install --no-cache-dir --break-system-packages \
   torch --index-url https://download.pytorch.org/whl/cpu
 
 python3 -m pip install --no-cache-dir --break-system-packages \
-  tensorflow-cpu==2.17.0 control sympy scipy matplotlib ipykernel nbformat
+  tensorflow-cpu==2.17.0 control sympy scipy matplotlib ipykernel nbformat \
+  gymnasium==1.4.0 stable-baselines3==2.9.2
 ```
 
 ---
@@ -107,20 +108,48 @@ tmux split-window -v -t ros2:sim.1 'cd ~/ros2_ws && exec bash'
 tmux attach -t ros2
 ```
 
-### Simülasyon & Kontrolcü Komutları
-1. **Bölme 0 (Gazebo + Köprü + Gözlemci):**
+### Simülasyon, Kontrolcüler & Benchmark Komutları
+1. **Bölme 0 (Gazebo GUI + Köprü + Gözlemci + Reset Servisi):**
    ```bash
    export DISPLAY=:0
+   export XAUTHORITY=$(ls /run/user/1000/.mutter-Xwaylandauth.* 2>/dev/null | head -n 1)
    ros2 launch cart_pole_bringup cart_pole.launch.py
+   # Arayüzsüz (eğitim / hızlı benchmark) modu:
+   # ros2 launch cart_pole_bringup cart_pole.launch.py headless:=true
    ```
-2. **Bölme 1 (Model Tabanlı Kontrolcü):**
+   *(GUI modu VMware üzerinde akıcı 3B görüntü için `--render-engine ogre` kullanır.)*
+
+2. **Bölme 1 (Kontrolcüler — birini seç):**
    ```bash
-   ros2 run cart_pole_model_based_controller linear_approximation_control_node
+   # Orijinal (Baseline) Kontrolcüler
+   ros2 run cart_pole_model_based_controller linear_approximation_control_node       # Pole Placement (10 Hz)
+   ros2 run cart_pole_reinforcement_learning cart_pole_basic_policy_node             # Kural tabanlı (if/else)
+   ros2 run cart_pole_reinforcement_learning cart_pole_neural_network_policy_node    # Policy Gradient (20 Hz, .npz)
+   ros2 run cart_pole_reinforcement_learning cart_pole_deep_q_learning_policy_node   # DQN (20 Hz, .npz)
+
+   # Eklenen Kontrolcüler
+   ros2 run cart_pole_model_based_controller lqr_control_node                        # LQR (50 Hz)
+   ros2 run cart_pole_reinforcement_learning cart_pole_ppo_node                      # PPO RL (50 Hz, .zip)
    ```
-   *(veya RL düğümleri: `cart_pole_basic_policy_node`, `cart_pole_neural_network_policy`, `cart_pole_deep_q_learning_policy_node`)*
-3. **Bölme 2 (Canlı İnceleme):**
+
+3. **Eğitim & Adil Benchmark (`v2`):**
+   ```bash
+   # TF Policy Gradient + DQN hızlı Sim-to-Gazebo eğitimi (.npz)
+   python3 scripts/train_tf_baselines.py
+
+   # PPO RL eğitimi (100k adım -> models/ppo_cartpole.zip)
+   ros2 run cart_pole_reinforcement_learning cart_pole_ppo_node --ros-args -p mode:=train -p timesteps:=100000
+
+   # 5 kontrolcülü toplamalı darbe benchmark'ı (Gazebo açıkken)
+   python3 scripts/benchmark_v2.py
+   ```
+
+4. **Bölme 2 (Canlı İnceleme & Sıfırlama):**
    ```bash
    ros2 node list
    ros2 topic list
    ros2 topic echo /observations
+   ros2 topic hz /observations
+   ros2 service call /restart_sim_service std_srvs/srv/Empty
+   rqt_graph
    ```

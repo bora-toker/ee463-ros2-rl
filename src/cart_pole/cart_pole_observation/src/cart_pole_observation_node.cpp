@@ -17,13 +17,23 @@ public:
       const auto slider_to_cart_iter = std::find(msg->name.cbegin(), msg->name.cend(), "slider_to_cart");
       const auto pole_holder_base_to_pole_holder_iter =
         std::find(msg->name.cbegin(), msg->name.cend(), "slider_to_pole_with_holder");
+      if (slider_to_cart_iter == msg->name.cend() || pole_holder_base_to_pole_holder_iter == msg->name.cend())
+      {
+        return;
+      }
+      const auto cart_idx = static_cast<size_t>(std::distance(msg->name.cbegin(), slider_to_cart_iter));
+      const auto pole_idx =
+        static_cast<size_t>(std::distance(msg->name.cbegin(), pole_holder_base_to_pole_holder_iter));
+      if (cart_idx >= msg->position.size() || cart_idx >= msg->velocity.size() ||
+          pole_idx >= msg->position.size() || pole_idx >= msg->velocity.size())
+      {
+        return;
+      }
       CartPoleObservation cart_pole_observation;
-      cart_pole_observation.cart_position = msg->position[std::distance(msg->name.cbegin(), slider_to_cart_iter)];
-      cart_pole_observation.cart_velocity = msg->velocity[std::distance(msg->name.cbegin(), slider_to_cart_iter)];
-      cart_pole_observation.pole_angle =
-        msg->position[std::distance(msg->name.cbegin(), pole_holder_base_to_pole_holder_iter)];
-      cart_pole_observation.pole_angular_velocity =
-        msg->velocity[std::distance(msg->name.cbegin(), pole_holder_base_to_pole_holder_iter)];
+      cart_pole_observation.cart_position = msg->position[cart_idx];
+      cart_pole_observation.cart_velocity = msg->velocity[cart_idx];
+      cart_pole_observation.pole_angle = msg->position[pole_idx];
+      cart_pole_observation.pole_angular_velocity = msg->velocity[pole_idx];
       cart_pole_state_publisher_->publish(cart_pole_observation);
     };
     joint_states_subscriber_ = create_subscription<sensor_msgs::msg::JointState>("joint_states", 10, topic_callback);

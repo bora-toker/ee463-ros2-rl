@@ -7,7 +7,8 @@ import tensorflow as tf
 from cart_pole_reinforcement_learning.cart_pole_ppo_env import CartPoleNonlinearEnv
 
 
-MODEL_DIR = os.path.expanduser("~/ros2_ws/models")
+REPO_MODELS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
+MODEL_DIR = os.path.expanduser(os.environ.get("CART_POLE_MODEL_DIR", REPO_MODELS_DIR))
 PG_PATH = os.path.join(MODEL_DIR, "pg_cartpole.npz")
 DQN_PATH = os.path.join(MODEL_DIR, "dqn_cartpole.npz")
 MAX_FORCE = 10.0
